@@ -1,0 +1,561 @@
+{
+    "info": {
+        "name": "HR Management - Permission System (FIXED)",
+        "description": "Fixed test suite that properly tracks company IDs from registration",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "Setup - Register Users",
+            "item": [
+                {
+                    "name": "1. Register Owner",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                                    "",
+                                    "const json = pm.response.json();",
+                                    "pm.test(\"Has companyId\", () => pm.expect(json.companyId).to.be.a('number'));",
+                                    "pm.test(\"Role is OWNER\", () => pm.expect(json.role).to.eql('OWNER'));",
+                                    "",
+                                    "// Save for later tests",
+                                    "pm.environment.set(\"owner_token\", json.token);",
+                                    "pm.environment.set(\"owner_id\", json.accountId);",
+                                    "pm.environment.set(\"company_id\", json.companyId);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"owner@testcompany.com\",\"password\":\"password123\",\"fullName\":\"Company Owner\",\"phone\":\"0987654321\",\"companyName\":\"Test Company\"}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/auth/register",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "auth",
+                                "register"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "2. Register User2",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "pm.environment.set(\"user2_token\", json.token);",
+                                    "pm.environment.set(\"user2_id\", json.accountId);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"user2@testcompany.com\",\"password\":\"password123\",\"fullName\":\"User Two\",\"phone\":\"0987654322\",\"companyName\":\"Another Company\"}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/auth/register",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "auth",
+                                "register"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Company Management",
+            "item": [
+                {
+                    "name": "Get Own Company",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                                    "const json = pm.response.json();",
+                                    "pm.test(\"Company data correct\", () => {",
+                                    "    pm.expect(json.id).to.eql(parseInt(pm.environment.get('company_id')));",
+                                    "    pm.expect(json.name).to.be.a('string');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "companies",
+                                "{{company_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Update Company Name",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"Name updated\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.name).to.eql('Updated Company Name');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"name\":\"Updated Company Name\"}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "companies",
+                                "{{company_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Non-Member Cannot View Company",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 403 Forbidden\", () => pm.response.to.have.status(403));",
+                                    "pm.test(\"Error in Vietnamese\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.message).to.include('không có quyền');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{user2_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "companies",
+                                "{{company_id}}"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Member Management",
+            "item": [
+                {
+                    "name": "List Members (Initially 1)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                                    "const json = pm.response.json();",
+                                    "pm.test(\"Has 1 member\", () => pm.expect(json.length).to.eql(1));",
+                                    "pm.test(\"Owner is admin\", () => pm.expect(json[0].isAdmin).to.be.true);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}/members",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "companies",
+                                "{{company_id}}",
+                                "members"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Invite User2 as Regular Member",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                                    "const json = pm.response.json();",
+                                    "pm.test(\"Member invited\", () => {",
+                                    "    pm.expect(json.accountId).to.be.a('number');",
+                                    "    pm.expect(json.isAdmin).to.be.false;",
+                                    "    pm.expect(json.status).to.eql('ACTIVE');",
+                                    "});",
+                                    "pm.environment.set('member_id', json.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"user2@testcompany.com\",\"isAdmin\":false}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}/members",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "companies",
+                                "{{company_id}}",
+                                "members"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "List Members (Now 2)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                                    "const json = pm.response.json();",
+                                    "pm.test(\"Has 2 members\", () => pm.expect(json.length).to.eql(2));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}/members",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "companies",
+                                "{{company_id}}",
+                                "members"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "User2 Can Now View Company",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200 (member can view)\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{user2_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "companies",
+                                "{{company_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Promote User2 to Admin",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"Now admin\", () => pm.expect(pm.response.json().isAdmin).to.be.true);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"isAdmin\":true}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}/members/{{member_id}}/role",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "companies",
+                                "{{company_id}}",
+                                "members",
+                                "{{member_id}}",
+                                "role"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Admin Can Update Company",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200 (admin can update)\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{user2_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"name\":\"Company Updated by Admin\"}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "companies",
+                                "{{company_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Remove Member",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"Success message\", () => pm.expect(pm.response.json().message).to.include('removed'));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}/members/{{member_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "companies",
+                                "{{company_id}}",
+                                "members",
+                                "{{member_id}}"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Error Tests",
+            "item": [
+                {
+                    "name": "Invite Non-Existent User",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                                    "pm.test(\"Error message\", () => pm.expect(pm.response.json().message).to.include('Không tìm thấy'));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"nonexistent@nowhere.com\",\"isAdmin\":false}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}/members",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "companies",
+                                "{{company_id}}",
+                                "members"
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:8080",
+            "type": "default"
+        }
+    ]
+}

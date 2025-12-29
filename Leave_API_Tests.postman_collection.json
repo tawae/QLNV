@@ -1,0 +1,491 @@
+{
+    "info": {
+        "name": "Leave API - Complete Tests",
+        "description": "Full test flow: Register → Create Company → Test Leave APIs",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "1. Setup - Register Users",
+            "item": [
+                {
+                    "name": "Register Owner",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Registration successful\", () => pm.response.to.have.status(200));",
+                                    "const json = pm.response.json();",
+                                    "pm.environment.set('owner_token', json.token);",
+                                    "pm.environment.set('owner_id', json.accountId);"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"owner{{$timestamp}}@testcompany.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"Company Owner\",\n  \"phone\": \"0987654321\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:8080/api/auth/register",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "8080",
+                            "path": [
+                                "api",
+                                "auth",
+                                "register"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Register Employee1",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "pm.environment.set('employee1_token', json.token);",
+                                    "pm.environment.set('employee1_id', json.accountId);"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"employee1{{$timestamp}}@testcompany.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"Employee One\",\n  \"phone\": \"0988123456\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:8080/api/auth/register",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "8080",
+                            "path": [
+                                "api",
+                                "auth",
+                                "register"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Register Employee2",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "pm.environment.set('employee2_token', json.token);",
+                                    "pm.environment.set('employee2_id', json.accountId);"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"employee2{{$timestamp}}@testcompany.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"Employee Two\",\n  \"phone\": \"0989123456\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:8080/api/auth/register",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "8080",
+                            "path": [
+                                "api",
+                                "auth",
+                                "register"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "2. Setup - Create Company",
+            "item": [
+                {
+                    "name": "Owner Creates Company",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "pm.environment.set('company_id', json.id);"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"Test Company {{$timestamp}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:8080/api/companies",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "8080",
+                            "path": [
+                                "api",
+                                "companies"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "3. Leave CRUD Operations",
+            "item": [
+                {
+                    "name": "Employee1 Creates Leave Request",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Leave created successfully\", () => {",
+                                    "    pm.response.to.have.status(200);",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.status).to.eql('PENDING');",
+                                    "    pm.environment.set('leave_id', json.id);",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{employee1_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"startDate\": \"2025-01-15\",\n  \"endDate\": \"2025-01-17\",\n  \"reason\": \"Family vacation\",\n  \"type\": \"ANNUAL\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:8080/api/leave",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "8080",
+                            "path": [
+                                "api",
+                                "leave"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Employee1 Views Own Leave",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Can view own leave\", () => {",
+                                    "    pm.response.to.have.status(200);",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.id).to.eql(parseInt(pm.environment.get('leave_id')));",
+                                    "    pm.expect(json.status).to.eql('PENDING');",
+                                    "    pm.expect(json.totalDays).to.eql(3);",
+                                    "    pm.expect(json.type).to.eql('ANNUAL');",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{employee1_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "http://localhost:8080/api/leave/{{leave_id}}",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "8080",
+                            "path": [
+                                "api",
+                                "leave",
+                                "{{leave_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Employee1 Updates Leave Status",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Leave updated\", () => pm.response.to.have.status(200));"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{employee1_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"status\": \"APPROVED\",\n  \"approverNote\": \"Self-approved for testing\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:8080/api/leave/{{leave_id}}",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "8080",
+                            "path": [
+                                "api",
+                                "leave",
+                                "{{leave_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Employee2 Creates Leave for Deletion Test",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "pm.environment.set('leave_to_delete', json.id);"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{employee2_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"startDate\": \"2025-02-10\",\n  \"endDate\": \"2025-02-12\",\n  \"reason\": \"Testing deletion flow\",\n  \"type\": \"SICK\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:8080/api/leave",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "8080",
+                            "path": [
+                                "api",
+                                "leave"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Employee2 Deletes Own Leave (PENDING)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Delete successful\", () => {",
+                                    "    pm.response.to.have.status(200);",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.message).to.include('deleted');",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{employee2_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "http://localhost:8080/api/leave/{{leave_to_delete}}",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "8080",
+                            "path": [
+                                "api",
+                                "leave",
+                                "{{leave_to_delete}}"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "4. Permission Tests",
+            "item": [
+                {
+                    "name": "Employee2 Cannot View Employee1 Leave (403)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Permission denied\", () => pm.response.to.have.status(403));"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{employee2_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "http://localhost:8080/api/leave/{{leave_id}}",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "8080",
+                            "path": [
+                                "api",
+                                "leave",
+                                "{{leave_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Owner Cannot Delete Employee1 Leave (403)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Permission denied\", () => pm.response.to.have.status(403));"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "http://localhost:8080/api/leave/{{leave_id}}",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "8080",
+                            "path": [
+                                "api",
+                                "leave",
+                                "{{leave_id}}"
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

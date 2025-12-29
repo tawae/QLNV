@@ -1,0 +1,504 @@
+{
+    "info": {
+        "name": "HR Management - Fixed Registration Flow",
+        "description": "Complete API tests with proper registration → create company → invite members flow",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "1. Auth - Register & Login",
+            "item": [
+                {
+                    "name": "Register Owner (No Company)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                                    "const json = pm.response.json();",
+                                    "pm.test(\"Has accountId and token\", () => {",
+                                    "    pm.expect(json.accountId).to.be.a('number');",
+                                    "    pm.expect(json.token).to.be.a('string');",
+                                    "});",
+                                    "pm.test(\"NO companyId in response\", () => {",
+                                    "    pm.expect(json.companyId).to.be.undefined;",
+                                    "});",
+                                    "pm.test(\"Role is USER\", () => pm.expect(json.role).to.eql('USER'));",
+                                    "pm.environment.set('owner_token', json.token);",
+                                    "pm.environment.set('owner_id', json.accountId);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"owner@mycompany.com\",\"password\":\"password123\",\"fullName\":\"Company Owner\",\"phone\":\"0987654321\"}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/auth/register"
+                        }
+                    }
+                },
+                {
+                    "name": "Register Employee 1",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "pm.environment.set('employee1_token', json.token);",
+                                    "pm.environment.set('employee1_id', json.accountId);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"employee1@mycompany.com\",\"password\":\"password123\",\"fullName\":\"Employee One\",\"phone\":\"0987654322\"}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/auth/register"
+                        }
+                    }
+                },
+                {
+                    "name": "Register Employee 2",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "pm.environment.set('employee2_token', json.token);",
+                                    "pm.environment.set('employee2_id', json.accountId);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"employee2@mycompany.com\",\"password\":\"password123\",\"fullName\":\"Employee Two\",\"phone\":\"0987654323\"}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/auth/register"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "2. Company - Create & Manage",
+            "item": [
+                {
+                    "name": "Owner Creates Company",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                                    "const json = pm.response.json();",
+                                    "pm.test(\"Company created\", () => {",
+                                    "    pm.expect(json.id).to.be.a('number');",
+                                    "    pm.expect(json.name).to.eql('My Tech Company');",
+                                    "    pm.expect(json.ownerId).to.eql(parseInt(pm.environment.get('owner_id')));",
+                                    "});",
+                                    "pm.environment.set('company_id', json.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"name\":\"My Tech Company\"}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/companies"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Company Details",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}"
+                        }
+                    }
+                },
+                {
+                    "name": "List Company Members (Owner Only)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Has 1 member\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.length).to.eql(1);",
+                                    "    pm.expect(json[0].isAdmin).to.be.true;",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}/members"
+                        }
+                    }
+                },
+                {
+                    "name": "Invite Employee1 to Company",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "pm.environment.set('employee1_member_id', json.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"employee1@mycompany.com\",\"isAdmin\":false}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}/members"
+                        }
+                    }
+                },
+                {
+                    "name": "Invite Employee2 as Admin",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "pm.expect(json.isAdmin).to.be.true;",
+                                    "pm.environment.set('employee2_member_id', json.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"employee2@mycompany.com\",\"isAdmin\":true}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}/members"
+                        }
+                    }
+                },
+                {
+                    "name": "Employee1 Can View Company",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Member can view\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{employee1_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "3. Groups - Create & Manage",
+            "item": [
+                {
+                    "name": "Owner Creates Group",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "pm.environment.set('group_id', json.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"groupName\":\"Engineering\",\"companyId\":{{company_id}},\"payCycleMode\":1,\"workDays\":\"2,3,4,5,6\",\"workStartTime\":\"08:00:00\",\"workEndTime\":\"17:00:00\"}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/groups"
+                        }
+                    }
+                },
+                {
+                    "name": "Add Employee1 to Group",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "pm.environment.set('group_member1_id', json.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"groupId\":{{group_id}},\"accountId\":{{employee1_id}},\"salaryBasic\":15000000,\"allowance\":2000000,\"isDailySalary\":false}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/groups/members"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Group Details",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/groups/{{group_id}}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Group Members",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/groups/{{group_id}}/members"
+                        }
+                    }
+                },
+                {
+                    "name": "Update Group Member Salary",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"salaryBasic\":18000000,\"allowance\":2500000,\"isDailySalary\":false}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/groups/{{group_id}}/members/{{group_member1_id}}"
+                        }
+                    }
+                },
+                {
+                    "name": "Promote Employee1 to Group Admin",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{owner_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/groups/{{group_id}}/admin/{{employee1_id}}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "4. Permission Tests",
+            "item": [
+                {
+                    "name": "Non-Member Cannot View Company",
+                    "event": [
+                        {
+                            "listen": "pre-request",
+                            "script": {
+                                "exec": [
+                                    "// Register a completely new user not in any company",
+                                    "const registerRequest = {",
+                                    "    url: pm.environment.get('base_url') + '/api/auth/register',",
+                                    "    method: 'POST',",
+                                    "    header: {'Content-Type': 'application/json'},",
+                                    "    body: {",
+                                    "        mode: 'raw',",
+                                    "        raw: JSON.stringify({",
+                                    "            email: 'outsider@other.com',",
+                                    "            password: 'password123',",
+                                    "            fullName: 'Outsider',",
+                                    "            phone: '0999999999'",
+                                    "        })",
+                                    "    }",
+                                    "};",
+                                    "pm.sendRequest(registerRequest, (err, res) => {",
+                                    "    if (!err) {",
+                                    "        pm.environment.set('outsider_token', res.json().token);",
+                                    "    }",
+                                    "});"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test(\"Non-member gets 403\", () => pm.response.to.have.status(403));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{outsider_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/companies/{{company_id}}"
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:8080",
+            "type": "default"
+        }
+    ]
+}
